@@ -10,17 +10,37 @@ class Program
     }
 
     public static void TextEmbedding(string fileName) {
-        OpenAIEmbedding client = new("text-embedding-3-small", Environment.GetEnvironmentVariable("OPENAI_API_KEY"));
-        var dir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Documents", fileName));
+        var dir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "openai_api_key.txt"));
+        string apiKey = string.Empty;
+        if (File.Exists(dir))
+        {
+            apiKey = File.ReadAllText(dir);
+        }
 
-        string content;
+
+        EmbeddingClient client = new("text-embedding-3-small", apiKey);
+        dir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Documents", fileName));
+
+        string content = string.Empty;
+        string[] rawChunk = [];
 
         if (File.Exists(dir))
         {
             content = File.ReadAllText(dir);
-            //Console.WriteLine(content);
         }
 
-        OpenAIEmbedding embedding = client
+        rawChunk = content.Split("\n\n", StringSplitOptions.RemoveEmptyEntries); // 段落毎に分割
+        List<ChunkData> vectorStore = [];
+
+        foreach(string rawData in rawChunk)
+        {
+            OpenAIEmbedding embedding = client.GenerateEmbedding(rawData); // embeddingを作成
+            vectorStore.Add(new ChunkData { Text = rawData, Vector =embedding.ToFloats().ToArray()});
+        }
+    }
+
+    public class ChunkData {
+        public required string Text { get; set; } 
+        public required float[] Vector { get; set; }
     }
 }
